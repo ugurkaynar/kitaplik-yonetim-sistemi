@@ -1,11 +1,18 @@
 // SQLite veritabanı bağlantısı ve şema yönetimi
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const Database = require('better-sqlite3');
 
+// Vercel'de proje klasörü salt okunurdur; yalnızca geçici dizine yazılabilir.
+// Bu dosya sunucu örneği yeniden başlayınca sıfırlanır.
+const varsayilanYol = process.env.VERCEL
+    ? path.join(os.tmpdir(), 'kitaplik.db')
+    : path.join(__dirname, 'data', 'kitaplik.db');
+
 const DB_PATH = process.env.DB_PATH
     ? path.resolve(process.env.DB_PATH)
-    : path.join(__dirname, 'data', 'kitaplik.db');
+    : varsayilanYol;
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 

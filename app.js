@@ -273,8 +273,20 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
 // Ters proxy arkasında istek sınırının gerçek istemci IP'sini görmesi için
-const PROXY_SAYISI = Number.parseInt(process.env.TRUST_PROXY ?? (process.env.RENDER ? '1' : '0'), 10);
+const PROXY_SAYISI = Number.parseInt(
+    process.env.TRUST_PROXY ?? (process.env.VERCEL || process.env.RENDER ? '1' : '0'),
+    10
+);
 if (PROXY_SAYISI > 0) app.set('trust proxy', PROXY_SAYISI);
+
+// Barındırılan ortamda anahtar yoksa herkesin bildiği varsayılan anahtar kullanılmasın:
+// rastgele bir anahtar üret (oturumlar sunucu yeniden başlayınca düşer ama sahte çerez üretilemez)
+const BARINDIRILAN = Boolean(process.env.VERCEL || process.env.RENDER);
+const OTURUM_ANAHTARI = process.env.SESSION_SECRET
+    || (BARINDIRILAN ? crypto.randomBytes(32).toString('hex') : 'gelistirme-icin-varsayilan-anahtar');
+if (!process.env.SESSION_SECRET && BARINDIRILAN) {
+    console.warn('Uyarı: SESSION_SECRET tanımlı değil; geçici rastgele anahtar kullanılıyor.');
+}
 
 const girisSiniri = istekSiniri({ limit: 10, pencereMs: 15 * 60 * 1000 });
 const kayitSiniri = istekSiniri({ limit: 10, pencereMs: 60 * 60 * 1000 });
@@ -292,11 +304,12 @@ app.use((req, res, next) => {
 
 app.use(session({
     store: new SqliteSessionStore(db),
-    secret: process.env.SESSION_SECRET || 'gelistirme-icin-varsayilan-anahtar',
+    secret: OTURUM_ANAHTARI,
     resave: false,
     saveUninitialized: false,
     cookie: {
-        secure: false,
+        // HTTPS üzerinden gelen isteklerde çerez yalnızca HTTPS ile gönderilir
+        secure: 'auto',
         httpOnly: true,
         sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000
@@ -627,6 +640,12 @@ app.use((err, req, res, next) => {
         statusCode: kod
     });
 });
+
+// Vercel uygulamayı "node app.js" ile başlatmaz, modülü içe aktarır.
+// Geçici veritabanı her yeni sunucu örneğinde boş başladığı için demo verisini burada yükle.
+if (process.env.VERCEL) {
+    demoVerisiYukle();
+}
 
 if (require.main === module) {
     // Veritabanı boşsa örnek verileri ve demo hesabı otomatik oluştur
