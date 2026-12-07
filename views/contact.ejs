@@ -29,7 +29,7 @@
                 </p>
                 
                 <form id="contactForm" action="/contact" method="POST" novalidate>
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="ad" class="form-label">

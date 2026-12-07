@@ -18,7 +18,7 @@
                 <% } %>
 
                 <form action="/add-book" method="POST" novalidate>
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                     <div class="mb-3">
                         <label for="ad" class="form-label">
                             <i class="bi bi-book"></i> Kitap Adı <span class="text-danger">*</span>

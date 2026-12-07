@@ -49,7 +49,7 @@
                 <% } %>
 
                 <form action="/login" method="POST" novalidate id="loginForm">
-                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                     <input type="hidden" name="next" value="<%= hedef %>">
                     <div class="mb-4">
                         <label for="kullaniciAdi" class="form-label fw-semibold text-dark">
@@ -144,7 +144,7 @@
                         <% } %>
 
                         <form action="/register" method="POST" novalidate id="registerFormElement">
-                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
                             <input type="hidden" name="next" value="<%= hedef %>">
                             <div class="mb-3">
                                 <label for="registerKullaniciAdi" class="form-label fw-semibold text-dark">
@@ -298,13 +298,13 @@
         document.getElementById('registerKullaniciAdi')?.focus();
     });
 
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('form') === 'register' || urlParams.get('error') === 'exists') {
-        const collapse = new bootstrap.Collapse(document.getElementById('registerForm'), {
-            toggle: false
-        });
-        collapse.show();
-    }
+    // Bootstrap footer'da yüklendiği için sayfa ayrıştırılana kadar bekle
+    document.addEventListener('DOMContentLoaded', function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('form') === 'register' || urlParams.get('error') === 'exists') {
+            bootstrap.Collapse.getOrCreateInstance(registerForm, { toggle: false }).show();
+        }
+    });
 </script>
 
 <%- include('partials/footer') %>

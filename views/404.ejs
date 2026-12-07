@@ -9,24 +9,22 @@
                 </div>
                 
                 <% const kod = typeof statusCode !== 'undefined' ? Number(statusCode) : 404; %>
-                <% const aciklama = kod === 403
-                    ? 'Bu işlem güvenlik nedeniyle reddedildi'
-                    : kod === 500
-                        ? 'Beklenmeyen bir sunucu hatası oluştu'
-                        : 'Aradığınız sayfa bulunamadı'; %>
+                <% const metinler = {
+                    400: ['Geçersiz istek', 'Gönderilen veri okunamadı. Formu yeniden doldurup deneyin.'],
+                    403: ['Bu işlem güvenlik nedeniyle reddedildi', 'Formun süresi dolmuş olabilir. Sayfayı yenileyip yeniden deneyin.'],
+                    404: ['Aradığınız sayfa bulunamadı', 'Üzgünüz, aradığınız sayfa mevcut değil veya taşınmış olabilir.'],
+                    413: ['Gönderilen veri çok büyük', 'Daha kısa bir içerikle yeniden deneyin.'],
+                    429: ['Çok fazla deneme yaptınız', 'Lütfen bir süre bekleyip yeniden deneyin.'],
+                    500: ['Beklenmeyen bir sunucu hatası oluştu', 'Lütfen kısa bir süre sonra tekrar deneyin.']
+                }; %>
+                <% const [aciklama, ayrinti] = metinler[kod] || metinler[400]; %>
 
                 <h1 class="display-1 fw-bold text-danger mb-3"><%= kod %></h1>
                 
                 <h2 class="mb-4"><%= aciklama %></h2>
                 
                 <p class="lead text-muted mb-4">
-                    <% if (kod === 403) { %>
-                        Formun süresi dolmuş olabilir. Sayfayı yenileyip yeniden deneyin.
-                    <% } else if (kod === 500) { %>
-                        Lütfen kısa bir süre sonra tekrar deneyin.
-                    <% } else { %>
-                        Üzgünüz, aradığınız sayfa mevcut değil veya taşınmış olabilir.
-                    <% } %>
+                    <%= ayrinti %>
                 </p>
                 
                 <div class="d-grid gap-2 d-md-flex justify-content-md-center">

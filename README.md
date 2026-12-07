@@ -72,6 +72,7 @@ Password: demo1234
 ├── app.js               # Express app: routes, middleware, validation
 ├── db.js                # SQLite connection & schema
 ├── seed.js              # Sample data loader
+├── istek-siniri.js      # Per-IP rate limiter
 ├── data/                # SQLite database file (gitignored)
 ├── views/
 │   ├── partials/        # Header & footer components
@@ -83,7 +84,7 @@ Password: demo1234
 │   ├── about.ejs        # About page
 │   ├── contact.ejs      # Contact form
 │   └── 404.ejs          # 403 / 404 / 500 page
-├── tests/app.test.js    # HTTP flow tests
+├── tests/               # HTTP flow & regression tests
 └── public/              # Static assets
 ```
 
@@ -93,6 +94,7 @@ Password: demo1234
 - Session cookie is `httpOnly` and `sameSite=lax` (protected from XSS cookie theft and most CSRF)
 - Sessions are stored in SQLite and regenerated on login
 - State-changing forms include a CSRF token
+- Rate limits per IP (in memory): 10 failed logins / 15 min, 10 sign-ups / hour, 5 contact messages / 15 min
 - All mutating book routes (`add / edit / delete`) require an authenticated session
 - Book deletions use **POST** forms with a confirmation dialog
 - Secrets (session key) are loaded from `.env`, which is gitignored

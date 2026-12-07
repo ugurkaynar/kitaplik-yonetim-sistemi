@@ -8,6 +8,7 @@ const bcrypt = require('bcryptjs');
 
 const db = require('./db');
 const demoVerisiYukle = require('./seed');
+const istekSiniri = require('./istek-siniri');
 
 const SAYFA_BOYUTU = (() => {
     const n = Number.parseInt(process.env.PAGE_SIZE || '8', 10);
@@ -32,7 +33,15 @@ class SqliteSessionStore extends session.Store {
                 expire INTEGER NOT NULL
             );
         `);
-        this.db.prepare('DELETE FROM sessions WHERE expire <= ?').run(Date.now());
+        const sureliSil = this.db.prepare('DELETE FROM sessions WHERE expire <= ?');
+        sureliSil.run(Date.now());
+        setInterval(() => {
+            try {
+                sureliSil.run(Date.now());
+            } catch (err) {
+                console.error('Oturum temizleme hatası:', err.message);
+            }
+        }, 15 * 60 * 1000).unref();
         this._get = this.db.prepare('SELECT sess, expire FROM sessions WHERE sid = ?');
         this._set = this.db.prepare(`
             INSERT INTO sessions (sid, sess, expire) VALUES (@sid, @sess, @expire)
@@ -126,8 +135,28 @@ function trKatla(metin) {
     return String(metin).toLocaleLowerCase('tr-TR');
 }
 
+// Aramada ve kullanıcı adında I, ı, İ, i tek harf sayılır ("isaac" → "Isaac")
+function esnekSutun(sutun) {
+    return `replace(${katla(sutun)}, 'ı', 'i')`;
+}
+
+function esnekKatla(metin) {
+    return trKatla(metin).replace(/ı/g, 'i');
+}
+
+function kullaniciAdaylari(ad) {
+    return db.prepare(`SELECT * FROM users WHERE ${esnekSutun('kullanici_adi')} = ?`).all(esnekKatla(ad));
+}
+
+function kullaniciBul(ad) {
+    const adaylar = kullaniciAdaylari(ad);
+    // Eski kayıtlarda "ırmak" ve "irmak" ayrı hesaplar olabilir: önce Türkçe eşleşmeye bak
+    return adaylar.find((u) => trKatla(u.kullanici_adi) === trKatla(ad))
+        || (adaylar.length === 1 ? adaylar[0] : undefined);
+}
+
 function likeDeseni(metin) {
-    const katlanmis = trKatla(metin.trim()).replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    const katlanmis = esnekKatla(metin.trim()).replace(/[\\%_]/g, (ch) => `\\${ch}`);
     return `%${katlanmis}%`;
 }
 
@@ -214,7 +243,7 @@ function kitapListesi(search, page) {
     let where = '';
     if (search) {
         const terim = likeDeseni(search);
-        where = `WHERE ${katla('ad')} LIKE ? ESCAPE '\\' OR ${katla('yazar')} LIKE ? ESCAPE '\\' OR ${katla('tur')} LIKE ? ESCAPE '\\'`;
+        where = `WHERE ${esnekSutun('ad')} LIKE ? ESCAPE '\\' OR ${esnekSutun('yazar')} LIKE ? ESCAPE '\\' OR ${esnekSutun('tur')} LIKE ? ESCAPE '\\'`;
         params.push(terim, terim, terim);
     }
 
@@ -243,6 +272,14 @@ const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+// Ters proxy arkasında istek sınırının gerçek istemci IP'sini görmesi için
+const PROXY_SAYISI = Number.parseInt(process.env.TRUST_PROXY ?? (process.env.RENDER ? '1' : '0'), 10);
+if (PROXY_SAYISI > 0) app.set('trust proxy', PROXY_SAYISI);
+
+const girisSiniri = istekSiniri({ limit: 10, pencereMs: 15 * 60 * 1000 });
+const kayitSiniri = istekSiniri({ limit: 10, pencereMs: 60 * 60 * 1000 });
+const mesajSiniri = istekSiniri({ limit: 5, pencereMs: 15 * 60 * 1000 });
+
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb', parameterLimit: 50 }));
 
@@ -267,10 +304,8 @@ app.use(session({
 }));
 
 app.use((req, res, next) => {
-    if (!req.session.csrfToken) {
-        req.session.csrfToken = yeniToken();
-    }
-    res.locals.csrfToken = req.session.csrfToken;
+    // Token yalnızca şablon bir form basarken üretilir; aksi halde her ziyaret oturum açardı
+    res.locals.csrfToken = () => (req.session.csrfToken ??= yeniToken());
     res.locals.user = req.session.user || null;
     res.locals.turler = TURLER;
     next();
@@ -443,7 +478,7 @@ app.get('/contact', (req, res) => {
     });
 });
 
-app.post('/contact', csrfKontrol, (req, res) => {
+app.post('/contact', csrfKontrol, mesajSiniri, (req, res) => {
     const form = {
         ad: typeof req.body.ad === 'string' ? req.body.ad : '',
         soyad: typeof req.body.soyad === 'string' ? req.body.soyad : '',
@@ -476,7 +511,7 @@ app.get('/register', (req, res) => {
     }));
 });
 
-app.post('/register', csrfKontrol, (req, res) => {
+app.post('/register', csrfKontrol, kayitSiniri, (req, res) => {
     if (req.session.user) return res.redirect('/');
 
     const next = req.body.next;
@@ -494,8 +529,7 @@ app.post('/register', csrfKontrol, (req, res) => {
         return res.redirect(girisAdresi({ error: 'format', form: 'register', next }));
     }
 
-    const mevcut = db.prepare(`SELECT id FROM users WHERE ${katla('kullanici_adi')} = ?`).get(trKatla(ad));
-    if (mevcut) {
+    if (kullaniciAdaylari(ad).length > 0) {
         return res.redirect(girisAdresi({ error: 'exists', form: 'register', next }));
     }
 
@@ -523,7 +557,7 @@ app.get('/login', (req, res) => {
     });
 });
 
-app.post('/login', csrfKontrol, (req, res, next) => {
+app.post('/login', csrfKontrol, girisSiniri, (req, res, next) => {
     if (req.session.user) return res.redirect('/');
 
     const nextUrl = req.body.next;
@@ -534,10 +568,13 @@ app.post('/login', csrfKontrol, (req, res, next) => {
         return res.redirect(girisAdresi({ error: 'empty', next: nextUrl }));
     }
 
-    const user = db.prepare(`SELECT * FROM users WHERE ${katla('kullanici_adi')} = ?`).get(trKatla(ad));
+    const user = kullaniciBul(ad);
     if (!user || !bcrypt.compareSync(parola, user.sifre_hash)) {
         return res.redirect(girisAdresi({ error: 'invalid', next: nextUrl }));
     }
+
+    // Yalnızca başarısız denemeler sınıra sayılır
+    req.sinirGeriAl();
 
     const hedef = guvenliYol(typeof nextUrl === 'string' ? nextUrl : '');
     const adKayit = user.kullanici_adi;
@@ -572,12 +609,15 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
-    console.error('Sunucu hatası:', err);
+    // Gövde ayrıştırıcı gibi katmanların 4xx hataları istemci kaynaklıdır
+    const istemciHatasi = err.status >= 400 && err.status < 500;
+    const kod = istemciHatasi ? err.status : 500;
+    if (!istemciHatasi) console.error('Sunucu hatası:', err);
     if (res.headersSent) return next(err);
-    res.status(500).render('404', {
+    res.status(kod).render('404', {
         currentPage: '',
-        title: '500 - Sunucu Hatası',
-        statusCode: 500
+        title: istemciHatasi ? `${kod} - Geçersiz İstek` : '500 - Sunucu Hatası',
+        statusCode: kod
     });
 });
 
