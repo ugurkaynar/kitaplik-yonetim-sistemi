@@ -1,7 +1,8 @@
 # 📚 Library Management System — Kitaplık Yönetim Sistemi
 
 A full-stack web application for managing a personal book library. Users can register, log in, and manage their book collection with full CRUD operations, search, and persistent storage.
-> 🔗 **Live Demo:** [kitaplik-yonetim-sistemi.onrender.com](https://kitaplik-yonetim-sistemi.onrender.com) — demo account: `demo` / `demo1234`
+> 🔗 **Live Demo:** [kitaplik-yonetim-sistemi-gules.vercel.app](https://kitaplik-yonetim-sistemi-gules.vercel.app) — demo account: `demo` / `demo1234`
+> (Hosted on Vercel with a temporary database: added books and accounts reset from time to time.)
 
 ## ✨ Features
 
@@ -19,7 +20,7 @@ A full-stack web application for managing a personal book library. Users can reg
 
 | Layer | Technology |
 |---|---|
-| Runtime | Node.js (18+) |
+| Runtime | Node.js (20+) |
 | Framework | Express 5 |
 | Database | SQLite (better-sqlite3, WAL mode) |
 | Auth | express-session + bcryptjs |
@@ -30,7 +31,7 @@ A full-stack web application for managing a personal book library. Users can reg
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org) 18 or newer
+- [Node.js](https://nodejs.org) 20 or newer
 
 ### Installation
 
@@ -81,7 +82,6 @@ Password: demo1234
 │   ├── add-book.ejs     # New book form
 │   ├── edit-book.ejs    # Edit book form
 │   ├── login.ejs        # Login & register forms
-│   ├── about.ejs        # About page
 │   ├── contact.ejs      # Contact form
 │   └── 404.ejs          # 403 / 404 / 500 page
 ├── tests/               # HTTP flow & regression tests
@@ -106,7 +106,8 @@ Password: demo1234
 - [ ] Book cover images
 - [ ] User-specific libraries (multi-tenant)
 - [ ] REST API endpoints
-- [ ] Deployment (Render / Railway)
+- [x] Deployment (Vercel)
+- [ ] Persistent hosted database (e.g. Turso)
 
 ## 📄 License
 

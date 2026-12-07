@@ -480,13 +480,6 @@ app.post('/edit/:id', girisGerekli, csrfKontrol, (req, res) => {
     res.redirect('/books?success=updated');
 });
 
-app.get('/about', (req, res) => {
-    res.render('about', {
-        currentPage: 'about',
-        title: 'Hakkımızda'
-    });
-});
-
 app.get('/contact', (req, res) => {
     res.render('contact', {
         currentPage: 'contact',

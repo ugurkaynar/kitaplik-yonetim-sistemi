@@ -66,7 +66,7 @@ function kitapEkle(ad, yazar) {
 test('formsuz sayfaları gezen misafir için oturum satırı açılmaz', async () => {
     kitapEkle('I, Robot', 'Isaac Asimov');
     const once = oturumSayisi();
-    for (const url of ['/', '/books', '/about', '/olmayan-sayfa']) {
+    for (const url of ['/', '/books', '/olmayan-sayfa']) {
         await ziyaretci()(url);
     }
     assert.equal(oturumSayisi(), once);
