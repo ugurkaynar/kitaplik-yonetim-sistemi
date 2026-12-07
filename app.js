@@ -9,16 +9,13 @@ const bcrypt = require('bcryptjs');
 const db = require('./db');
 const demoVerisiYukle = require('./seed');
 const istekSiniri = require('./istek-siniri');
+const { TURLER } = require('./katalog');
+const { katalogdaAra, acikKutuphanedeAra } = require('./kitap-arama');
 
 const SAYFA_BOYUTU = (() => {
     const n = Number.parseInt(process.env.PAGE_SIZE || '8', 10);
     return Number.isInteger(n) && n > 0 && n <= 100 ? n : 8;
 })();
-
-const TURLER = [
-    'Roman', 'Bilim Kurgu', 'Fantastik', 'Biyografi',
-    'Tarih', 'Felsefe', 'Kişisel Gelişim', 'Çocuk Kitabı', 'Diğer'
-];
 
 const GIRIS_HATALARI = new Set(['invalid', 'empty', 'format', 'auth', 'exists']);
 
@@ -291,6 +288,7 @@ if (!process.env.SESSION_SECRET && BARINDIRILAN) {
 const girisSiniri = istekSiniri({ limit: 10, pencereMs: 15 * 60 * 1000 });
 const kayitSiniri = istekSiniri({ limit: 10, pencereMs: 60 * 60 * 1000 });
 const mesajSiniri = istekSiniri({ limit: 5, pencereMs: 15 * 60 * 1000 });
+const aramaSiniri = istekSiniri({ limit: 300, pencereMs: 5 * 60 * 1000 });
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb', parameterLimit: 50 }));
@@ -400,6 +398,17 @@ app.get('/books', girisGerekli, (req, res) => {
         totalBooks: liste.total,
         success
     });
+});
+
+// Kitap ekleme formunun öneri listesi. kaynak=acik: Open Library'de ara
+app.get('/api/kitap-ara', aramaSiniri, async (req, res) => {
+    if (!req.session.userId) return res.status(401).json({ sonuclar: [] });
+
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    if (req.query.kaynak !== 'acik') return res.json({ sonuclar: katalogdaAra(q) });
+
+    const sonuclar = process.env.DIS_ARAMA === 'kapali' ? [] : await acikKutuphanedeAra(q);
+    return res.json({ sonuclar });
 });
 
 app.get('/add-book', girisGerekli, (req, res) => {

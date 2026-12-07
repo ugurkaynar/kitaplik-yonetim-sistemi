@@ -12,7 +12,7 @@
         <% if (error === 'invalid') { %>
             <%- include('partials/notice', { tone: 'error', message: '<strong>Kaydedilemedi.</strong> Lütfen tüm alanları geçerli bilgilerle doldurunuz.' }) %>
         <% } %>
-        <%- include('partials/book-form', { action: '/add-book', values: form, submitLabel: 'Kitabı kaydet' }) %>
+        <%- include('partials/book-form', { action: '/add-book', values: form, submitLabel: 'Kitabı kaydet', oneri: true }) %>
     </div>
 </div>
 

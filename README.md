@@ -10,6 +10,7 @@ A full-stack web application for managing a personal book library. Users can reg
 - 👤 **Private libraries** — every user has their own shelf; books are visible to and editable by their owner only
 - 🛡️ **Route protection** — library routes require authentication (custom middleware), and every query is scoped to the signed-in user
 - 📖 **Full CRUD** — add, edit, delete and list books
+- ✨ **Title suggestions** — type a few letters when adding a book and pick it to fill in author, year and genre (built-in catalog, with [Open Library](https://openlibrary.org) as a fallback)
 - 🔎 **Search** — filter books by title, author, or genre (Turkish case-insensitive)
 - 📄 **Pagination** — book list is split into pages
 - ✅ **Server-side validation** — all form data validated on both client and server

@@ -1,11 +1,23 @@
-<% const ustYil = new Date().getFullYear() + 1; %>
+<%
+const ustYil = new Date().getFullYear() + 1;
+const oneriAcik = typeof oneri !== 'undefined' && oneri;
+%>
 <form action="<%= action %>" method="POST" novalidate data-validate>
     <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
 
-    <div class="field">
+    <div class="field"<%- oneriAcik ? ' data-oneri' : '' %>>
         <label class="field__label" for="ad">Kitap adı</label>
-        <input class="input input--title" id="ad" name="ad" type="text" value="<%= values.ad %>"
-               placeholder="Örn. Tutunamayanlar" required minlength="2" maxlength="200" autocomplete="off">
+        <div class="oneri">
+            <input class="input input--title" id="ad" name="ad" type="text" value="<%= values.ad %>"
+                   placeholder="Örn. Küçük Prens" required minlength="2" maxlength="200" autocomplete="off"<% if (oneriAcik) { %>
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="oneri-listesi" aria-describedby="oneri-ipucu"<% } %>>
+            <% if (oneriAcik) { %>
+                <ul class="oneri__liste" id="oneri-listesi" role="listbox" aria-label="Kitap önerileri" hidden></ul>
+            <% } %>
+        </div>
+        <% if (oneriAcik) { %>
+            <p class="field__hint" id="oneri-ipucu" aria-live="polite">Birkaç harf yazın; listeden seçince diğer alanlar dolar.</p>
+        <% } %>
         <p class="field__error">En az 2 karakterlik bir ad girin.</p>
     </div>
 
