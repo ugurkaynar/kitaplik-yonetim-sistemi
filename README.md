@@ -7,7 +7,8 @@ A full-stack web application for managing a personal book library. Users can reg
 ## ✨ Features
 
 - 🔐 **User authentication** — register & login with bcrypt-hashed passwords and session management
-- 🛡️ **Route protection** — book management routes require authentication (custom middleware)
+- 👤 **Private libraries** — every user has their own shelf; books are visible to and editable by their owner only
+- 🛡️ **Route protection** — library routes require authentication (custom middleware), and every query is scoped to the signed-in user
 - 📖 **Full CRUD** — add, edit, delete and list books
 - 🔎 **Search** — filter books by title, author, or genre (Turkish case-insensitive)
 - 📄 **Pagination** — book list is split into pages
@@ -67,6 +68,8 @@ Username: demo
 Password: demo1234
 ```
 
+The sample books belong to this account. New accounts start with an empty shelf.
+
 ## 📁 Project Structure
 
 ```
@@ -104,7 +107,7 @@ Password: demo1234
 
 - [x] Pagination for large libraries
 - [ ] Book cover images
-- [ ] User-specific libraries (multi-tenant)
+- [x] User-specific libraries (multi-tenant)
 - [ ] REST API endpoints
 - [x] Deployment (Vercel)
 - [ ] Persistent hosted database (e.g. Turso)

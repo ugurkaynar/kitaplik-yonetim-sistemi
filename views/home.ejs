@@ -1,57 +1,93 @@
 <%- include('partials/header') %>
+<%
+// Misafire gösterilen süs raf: gerçek kitap değil, yalnızca görsel
+const ornekRaf = [
+    [40, 236, 0], [36, 212, 7], [46, 262, 1], [34, 224, 4],
+    [42, 248, 5], [38, 206, 2], [44, 240, 3], [36, 228, 6]
+];
+%>
 
 <div class="wrap">
-    <section class="hero">
+    <section class="hero<%= user ? '' : ' hero--guest' %>">
         <div>
-            <p class="eyebrow reveal">Kişisel kitap arşivi</p>
+            <p class="eyebrow reveal"><%= user ? 'Kişisel kitap arşiviniz' : 'Kişisel kitap arşivi' %></p>
             <h1 class="display reveal" style="--i: 1">Okuduklarınız,<br><em>tek bir rafta.</em></h1>
-            <p class="lede reveal" style="--i: 2">Kitaplarınızı ekleyin, arayın, düzenleyin. Gürültü yok; yalnızca siz ve kitaplığınız.</p>
-            <div class="actions reveal" style="--i: 3; margin-top: 2.25rem">
-                <a class="btn btn--primary" href="/books">Kitaplığa göz at <%- include('partials/icon', { name: 'arrow' }) %></a>
-                <a class="btn btn--ghost" href="/add-book"><%- include('partials/icon', { name: 'plus' }) %> Kitap ekle</a>
-            </div>
-        </div>
-
-        <div class="hero__stats reveal" style="--i: 4" aria-label="Kitaplık özeti">
-            <p class="stat"><strong><%= ozet.kitapSayisi %></strong> kitap</p>
-            <p class="stat"><strong><%= ozet.yazarSayisi %></strong> yazar</p>
-            <p class="stat"><strong><%= ozet.turSayisi %></strong> tür</p>
-        </div>
-    </section>
-
-    <section aria-labelledby="raf-baslik">
-        <div class="section-head">
-            <h2 id="raf-baslik" class="section-title">Raftakiler</h2>
-            <a class="link-arrow" href="/books">Tüm katalog <%- include('partials/icon', { name: 'arrow', size: 16 }) %></a>
-        </div>
-
-        <div class="shelf-frame">
-            <% if (raf.length > 0) { %>
-                <ul class="shelf">
-                    <% raf.forEach((kitap, i) => {
-                        const yukseklik = 200 + ((kitap.id * 47) % 72);
-                        const genislik = Math.round(Math.min(60, Math.max(34, 24 + kitap.ad.length * 1.3)));
-                    %>
-                        <li>
-                            <a class="spine"
-                               href="/books?search=<%= encodeURIComponent(kitap.ad) %>"
-                               style="--h: <%= yukseklik %>px; --w: <%= genislik %>px; --gc: var(--g<%= turNo(kitap.tur) %>); --i: <%= i %>"
-                               aria-label="<%= kitap.ad %>, <%= kitap.yazar %> (<%= kitap.yayinYili %>)">
-                                <span class="spine__title"><%= kitap.ad %></span>
-                                <span class="spine__year"><%= kitap.yayinYili %></span>
-                            </a>
-                        </li>
-                    <% }); %>
-                    <li class="bookend" aria-hidden="true"></li>
-                </ul>
+            <% if (user) { %>
+                <p class="lede reveal" style="--i: 2">Okuduğunuz kitapları ekleyin, arayın, düzenleyin. Bu raf yalnızca size ait.</p>
+                <div class="actions reveal" style="--i: 3; margin-top: 2.25rem">
+                    <a class="btn btn--primary" href="/books">Kitaplığım <%- include('partials/icon', { name: 'arrow' }) %></a>
+                    <a class="btn btn--ghost" href="/add-book"><%- include('partials/icon', { name: 'plus' }) %> Kitap ekle</a>
+                </div>
             <% } else { %>
-                <div class="shelf shelf--empty">
-                    <p>Raf henüz boş. <a href="/add-book">İlk kitabı ekleyin</a>.</p>
+                <p class="lede reveal" style="--i: 2">Okuduğunuz kitapları kaydedin, kendi rafınızı kurun. Her okurun kitaplığı yalnızca kendisine görünür.</p>
+                <div class="actions reveal" style="--i: 3; margin-top: 2.25rem">
+                    <a class="btn btn--primary" href="/login?form=register">Hesap oluştur <%- include('partials/icon', { name: 'arrow' }) %></a>
+                    <a class="btn btn--ghost" href="/login">Giriş yap</a>
                 </div>
             <% } %>
         </div>
-        <div class="shelf-plank" aria-hidden="true"></div>
+
+        <% if (ozet) { %>
+            <div class="hero__stats reveal" style="--i: 4" aria-label="Kitaplığınızın özeti">
+                <p class="stat"><strong><%= ozet.kitapSayisi %></strong> kitap</p>
+                <p class="stat"><strong><%= ozet.yazarSayisi %></strong> yazar</p>
+                <p class="stat"><strong><%= ozet.turSayisi %></strong> tür</p>
+            </div>
+        <% } %>
     </section>
+
+    <% if (user) { %>
+        <section aria-labelledby="raf-baslik">
+            <div class="section-head">
+                <h2 id="raf-baslik" class="section-title">Rafınız</h2>
+                <a class="link-arrow" href="/books">Tüm kitaplarım <%- include('partials/icon', { name: 'arrow', size: 16 }) %></a>
+            </div>
+
+            <div class="shelf-frame">
+                <% if (raf.length > 0) { %>
+                    <ul class="shelf">
+                        <% raf.forEach((kitap, i) => {
+                            const yukseklik = 200 + ((kitap.id * 47) % 72);
+                            const genislik = Math.round(Math.min(60, Math.max(34, 24 + kitap.ad.length * 1.3)));
+                        %>
+                            <li>
+                                <a class="spine"
+                                   href="/books?search=<%= encodeURIComponent(kitap.ad) %>"
+                                   style="--h: <%= yukseklik %>px; --w: <%= genislik %>px; --gc: var(--g<%= turNo(kitap.tur) %>); --i: <%= i %>"
+                                   aria-label="<%= kitap.ad %>, <%= kitap.yazar %> (<%= kitap.yayinYili %>)">
+                                    <span class="spine__title"><%= kitap.ad %></span>
+                                    <span class="spine__year"><%= kitap.yayinYili %></span>
+                                </a>
+                            </li>
+                        <% }); %>
+                        <li class="bookend" aria-hidden="true"></li>
+                    </ul>
+                <% } else { %>
+                    <div class="shelf shelf--empty">
+                        <p>Rafınız henüz boş. <a href="/add-book">İlk kitabınızı ekleyin</a>.</p>
+                    </div>
+                <% } %>
+            </div>
+            <div class="shelf-plank" aria-hidden="true"></div>
+        </section>
+    <% } else { %>
+        <section class="guest-shelf" aria-labelledby="raf-baslik">
+            <div class="shelf-frame">
+                <ul class="shelf shelf--sample" aria-hidden="true">
+                    <% ornekRaf.forEach(([w, h, g], i) => { %>
+                        <li><span class="spine" style="--w: <%= w %>px; --h: <%= h %>px; --gc: var(--g<%= g %>); --i: <%= i %>"></span></li>
+                    <% }); %>
+                    <li class="bookend"></li>
+                </ul>
+                <div class="guest-shelf__card">
+                    <h2 id="raf-baslik" class="section-title">Kendi rafınızı kurun.</h2>
+                    <p>Ücretsiz bir hesap açın; eklediğiniz her kitap bu rafta sizin için dizilsin.</p>
+                    <a class="btn btn--primary" href="/login?form=register">Hesap oluştur</a>
+                </div>
+            </div>
+            <div class="shelf-plank" aria-hidden="true"></div>
+        </section>
+    <% } %>
 
     <section class="steps" aria-label="Nasıl çalışır">
         <ol class="steps__list">
@@ -68,7 +104,7 @@
             <li>
                 <span class="steps__no">03</span>
                 <h3>Düzenle</h3>
-                <p>Bilgileri güncelleyin, gereksizleri ayıklayın; rafınız hep derli toplu kalsın.</p>
+                <p>Kitaplığınız yalnızca size ait; başkaları görmez, değiştiremez.</p>
             </li>
         </ol>
     </section>

@@ -1,6 +1,7 @@
-// Örnek verilerle veritabanını doldurur (idempotent: mevcut veriyi asla bozmaz).
+// Demo hesabını ve bu hesabın örnek kitaplarını oluşturur (idempotent: mevcut veriyi asla bozmaz).
 // - Doğrudan çalıştırma: npm run seed
 // - app.js başlangıcında otomatik çağrılır (deploy platformları için)
+// Örnek kitaplar yalnızca demo hesabına aittir; diğer kullanıcılar boş bir kitaplıkla başlar.
 const bcrypt = require('bcryptjs');
 const db = require('./db');
 
@@ -14,23 +15,24 @@ const KITAPLAR = [
 ];
 
 function demoVerisiYukle() {
-    const demoKullanici = db.prepare('SELECT id FROM users WHERE kullanici_adi = ?').get('demo');
+    let demo = db.prepare('SELECT id FROM users WHERE kullanici_adi = ?').get('demo');
 
-    if (!demoKullanici) {
+    if (!demo) {
         const sifreHash = bcrypt.hashSync('demo1234', 10);
-        db.prepare('INSERT INTO users (kullanici_adi, sifre_hash) VALUES (?, ?)').run('demo', sifreHash);
+        const sonuc = db.prepare('INSERT INTO users (kullanici_adi, sifre_hash) VALUES (?, ?)').run('demo', sifreHash);
+        demo = { id: Number(sonuc.lastInsertRowid) };
         console.log('Demo kullanıcı eklendi → kullanıcı adı: demo / şifre: demo1234');
     }
 
-    const mevcutKitap = db.prepare('SELECT COUNT(*) AS adet FROM books').get().adet;
+    const mevcutKitap = db.prepare('SELECT COUNT(*) AS adet FROM books WHERE user_id = ?').get(demo.id).adet;
 
     if (mevcutKitap === 0) {
-        const ekle = db.prepare('INSERT INTO books (ad, yazar, tur, yayin_yili) VALUES (?, ?, ?, ?)');
+        const ekle = db.prepare('INSERT INTO books (user_id, ad, yazar, tur, yayin_yili) VALUES (?, ?, ?, ?, ?)');
         const islem = db.transaction(() => {
-            KITAPLAR.forEach((k) => ekle.run(...k));
+            KITAPLAR.forEach((k) => ekle.run(demo.id, ...k));
         });
         islem();
-        console.log(`${KITAPLAR.length} örnek kitap eklendi.`);
+        console.log(`${KITAPLAR.length} örnek kitap demo hesabına eklendi.`);
     }
 }
 

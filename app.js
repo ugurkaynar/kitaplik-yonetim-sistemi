@@ -238,12 +238,12 @@ function kitapFormu(body = {}) {
     };
 }
 
-function kitapListesi(search, page) {
-    const params = [];
-    let where = '';
+function kitapListesi(kullaniciId, search, page) {
+    const params = [kullaniciId];
+    let where = 'WHERE user_id = ?';
     if (search) {
         const terim = likeDeseni(search);
-        where = `WHERE ${esnekSutun('ad')} LIKE ? ESCAPE '\\' OR ${esnekSutun('yazar')} LIKE ? ESCAPE '\\' OR ${esnekSutun('tur')} LIKE ? ESCAPE '\\'`;
+        where += ` AND (${esnekSutun('ad')} LIKE ? ESCAPE '\\' OR ${esnekSutun('yazar')} LIKE ? ESCAPE '\\' OR ${esnekSutun('tur')} LIKE ? ESCAPE '\\')`;
         params.push(terim, terim, terim);
     }
 
@@ -319,7 +319,8 @@ app.use(session({
 app.use((req, res, next) => {
     // Token yalnızca şablon bir form basarken üretilir; aksi halde her ziyaret oturum açardı
     res.locals.csrfToken = () => (req.session.csrfToken ??= yeniToken());
-    res.locals.user = req.session.user || null;
+    // Kitaplar kullanıcı kimliğine bağlı; kimliği olmayan eski oturumlar misafir sayılır
+    res.locals.user = req.session.userId ? req.session.user : null;
     res.locals.turler = TURLER;
     // Tür → renk sırası (kitap sırtları ve etiket noktaları için)
     res.locals.turNo = (tur) => Math.max(0, TURLER.indexOf(tur));
@@ -333,7 +334,7 @@ app.get('/favicon.ico', (req, res) => {
 app.use(express.static(path.join(__dirname, 'public')));
 
 function girisGerekli(req, res, next) {
-    if (req.session.user) return next();
+    if (req.session.userId) return next();
     return res.redirect(girisAdresi({ error: 'auth', next: req.originalUrl }));
 }
 
@@ -350,14 +351,21 @@ function csrfKontrol(req, res, next) {
 }
 
 app.get('/', (req, res) => {
+    const kullaniciId = req.session.userId;
+    if (!kullaniciId) {
+        return res.render('home', { currentPage: 'home', title: 'Ana Sayfa', ozet: null, raf: [] });
+    }
+
     const ozet = db.prepare(`
         SELECT
-            (SELECT COUNT(*) FROM books) AS kitapSayisi,
-            (SELECT COUNT(DISTINCT yazar) FROM books) AS yazarSayisi,
-            (SELECT COUNT(DISTINCT tur) FROM books) AS turSayisi
-    `).get();
+            COUNT(*) AS kitapSayisi,
+            COUNT(DISTINCT yazar) AS yazarSayisi,
+            COUNT(DISTINCT tur) AS turSayisi
+        FROM books WHERE user_id = ?
+    `).get(kullaniciId);
     // Rafta en yeni kitap en sağda, kitap desteğinin yanında dursun
-    const raf = db.prepare('SELECT * FROM books ORDER BY id DESC LIMIT 16').all().reverse();
+    const raf = db.prepare('SELECT * FROM books WHERE user_id = ? ORDER BY id DESC LIMIT 16')
+        .all(kullaniciId).reverse();
 
     res.render('home', {
         currentPage: 'home',
@@ -367,10 +375,10 @@ app.get('/', (req, res) => {
     });
 });
 
-app.get('/books', (req, res) => {
+app.get('/books', girisGerekli, (req, res) => {
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
     const istenen = sayfaNo(req.query.page);
-    const liste = kitapListesi(search, istenen);
+    const liste = kitapListesi(req.session.userId, search, istenen);
     const success = ['added', 'updated', 'deleted'].includes(req.query.success) ? req.query.success : null;
 
     if (istenen !== liste.page) {
@@ -385,7 +393,7 @@ app.get('/books', (req, res) => {
     res.render('index', {
         books: liste.rows.map(satirdanKitap),
         currentPage: 'books',
-        title: 'Kitap Listesi',
+        title: 'Kitaplığım',
         searchQuery: search,
         page: liste.page,
         totalPages: liste.totalPages,
@@ -416,8 +424,8 @@ app.post('/add-book', girisGerekli, csrfKontrol, (req, res) => {
         });
     }
 
-    db.prepare('INSERT INTO books (ad, yazar, tur, yayin_yili) VALUES (?, ?, ?, ?)')
-        .run(kitap.ad, kitap.yazar, kitap.tur, kitap.yayinYili);
+    db.prepare('INSERT INTO books (user_id, ad, yazar, tur, yayin_yili) VALUES (?, ?, ?, ?, ?)')
+        .run(req.session.userId, kitap.ad, kitap.yazar, kitap.tur, kitap.yayinYili);
 
     res.redirect('/books?success=added');
 });
@@ -425,7 +433,8 @@ app.post('/add-book', girisGerekli, csrfKontrol, (req, res) => {
 app.post('/delete/:id', girisGerekli, csrfKontrol, (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     if (Number.isInteger(id)) {
-        db.prepare('DELETE FROM books WHERE id = ?').run(id);
+        // Yalnızca kendi kitabını silebilir; başkasının kitabı için sorgu hiçbir satırı etkilemez
+        db.prepare('DELETE FROM books WHERE id = ? AND user_id = ?').run(id, req.session.userId);
     }
 
     const params = new URLSearchParams();
@@ -441,7 +450,7 @@ app.post('/delete/:id', girisGerekli, csrfKontrol, (req, res) => {
 app.get('/edit/:id', girisGerekli, (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const row = Number.isInteger(id)
-        ? db.prepare('SELECT * FROM books WHERE id = ?').get(id)
+        ? db.prepare('SELECT * FROM books WHERE id = ? AND user_id = ?').get(id, req.session.userId)
         : undefined;
 
     if (!row) return res.redirect('/books');
@@ -457,7 +466,7 @@ app.get('/edit/:id', girisGerekli, (req, res) => {
 app.post('/edit/:id', girisGerekli, csrfKontrol, (req, res) => {
     const id = Number.parseInt(req.params.id, 10);
     const mevcut = Number.isInteger(id)
-        ? db.prepare('SELECT id FROM books WHERE id = ?').get(id)
+        ? db.prepare('SELECT id FROM books WHERE id = ? AND user_id = ?').get(id, req.session.userId)
         : undefined;
 
     if (!mevcut) return res.redirect('/books');
@@ -474,8 +483,8 @@ app.post('/edit/:id', girisGerekli, csrfKontrol, (req, res) => {
         });
     }
 
-    db.prepare('UPDATE books SET ad = ?, yazar = ?, tur = ?, yayin_yili = ? WHERE id = ?')
-        .run(kitap.ad, kitap.yazar, kitap.tur, kitap.yayinYili, id);
+    db.prepare('UPDATE books SET ad = ?, yazar = ?, tur = ?, yayin_yili = ? WHERE id = ? AND user_id = ?')
+        .run(kitap.ad, kitap.yazar, kitap.tur, kitap.yayinYili, id, req.session.userId);
 
     res.redirect('/books?success=updated');
 });
@@ -515,7 +524,7 @@ app.post('/contact', csrfKontrol, mesajSiniri, (req, res) => {
 });
 
 app.get('/register', (req, res) => {
-    if (req.session.user) return res.redirect('/');
+    if (req.session.userId) return res.redirect('/');
     res.redirect(girisAdresi({
         form: 'register',
         error: req.query.error,
@@ -524,7 +533,7 @@ app.get('/register', (req, res) => {
 });
 
 app.post('/register', csrfKontrol, kayitSiniri, (req, res) => {
-    if (req.session.user) return res.redirect('/');
+    if (req.session.userId) return res.redirect('/');
 
     const next = req.body.next;
     const ad = typeof req.body.kullaniciAdi === 'string' ? req.body.kullaniciAdi.trim() : '';
@@ -559,7 +568,7 @@ app.post('/register', csrfKontrol, kayitSiniri, (req, res) => {
 });
 
 app.get('/login', (req, res) => {
-    if (req.session.user) return res.redirect('/');
+    if (req.session.userId) return res.redirect('/');
     res.render('login', {
         currentPage: 'login',
         title: 'Giriş Yap / Kayıt Ol',
@@ -571,7 +580,7 @@ app.get('/login', (req, res) => {
 });
 
 app.post('/login', csrfKontrol, girisSiniri, (req, res, next) => {
-    if (req.session.user) return res.redirect('/');
+    if (req.session.userId) return res.redirect('/');
 
     const nextUrl = req.body.next;
     const ad = typeof req.body.kullaniciAdi === 'string' ? req.body.kullaniciAdi.trim() : '';
@@ -591,10 +600,12 @@ app.post('/login', csrfKontrol, girisSiniri, (req, res, next) => {
 
     const hedef = guvenliYol(typeof nextUrl === 'string' ? nextUrl : '');
     const adKayit = user.kullanici_adi;
+    const kimlik = user.id;
 
     req.session.regenerate((err) => {
         if (err) return next(err);
         req.session.user = adKayit;
+        req.session.userId = kimlik;
         req.session.csrfToken = yeniToken();
         req.session.save((saveErr) => {
             if (saveErr) return next(saveErr);

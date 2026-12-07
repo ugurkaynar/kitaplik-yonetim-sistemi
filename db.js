@@ -21,6 +21,14 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.pragma('busy_timeout = 5000');
 
+// Eski şemada kitaplar kimseye bağlı değildi. Sahipsiz kitapları bir kullanıcıya
+// atamanın doğru yolu olmadığından eski tablo silinip yeniden kurulur
+// (demo verisi açılışta yeniden yüklenir).
+const kitapSutunlari = db.prepare("SELECT name FROM pragma_table_info('books')").all().map((s) => s.name);
+if (kitapSutunlari.length > 0 && !kitapSutunlari.includes('user_id')) {
+    db.exec('DROP TABLE books');
+}
+
 db.exec(`
     CREATE TABLE IF NOT EXISTS users (
         id            INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -31,6 +39,7 @@ db.exec(`
 
     CREATE TABLE IF NOT EXISTS books (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         ad         TEXT    NOT NULL,
         yazar      TEXT    NOT NULL,
         tur        TEXT    NOT NULL,
@@ -46,6 +55,7 @@ db.exec(`
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE INDEX IF NOT EXISTS idx_books_user  ON books(user_id, id);
     CREATE INDEX IF NOT EXISTS idx_books_ad    ON books(ad);
     CREATE INDEX IF NOT EXISTS idx_books_yazar ON books(yazar);
 `);

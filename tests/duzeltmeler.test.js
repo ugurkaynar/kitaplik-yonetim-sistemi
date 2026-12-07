@@ -58,13 +58,23 @@ function ziyaretci() {
 
 const oturumSayisi = () => db.prepare('SELECT COUNT(*) AS adet FROM sessions').get().adet;
 
-function kitapEkle(ad, yazar) {
-    db.prepare('INSERT INTO books (ad, yazar, tur, yayin_yili) VALUES (?, ?, ?, ?)')
-        .run(ad, yazar, 'Roman', 1950);
+// Kayıt olup giriş yapmış bir ziyaretçi ve kullanıcı kimliğini döndürür
+async function uye(ad) {
+    const istek = ziyaretci();
+    const token = await istek.token();
+    await istek('/register', { form: { _csrf: token, kullaniciAdi: ad, sifre: 'gizli123' } });
+    const giris = await istek('/login', { form: { _csrf: token, kullaniciAdi: ad, sifre: 'gizli123' } });
+    assert.equal(giris.location, '/');
+    const { id } = db.prepare('SELECT id FROM users WHERE kullanici_adi = ?').get(ad);
+    return { istek, id };
+}
+
+function kitapEkle(kullaniciId, ad, yazar) {
+    db.prepare('INSERT INTO books (user_id, ad, yazar, tur, yayin_yili) VALUES (?, ?, ?, ?, ?)')
+        .run(kullaniciId, ad, yazar, 'Roman', 1950);
 }
 
 test('formsuz sayfaları gezen misafir için oturum satırı açılmaz', async () => {
-    kitapEkle('I, Robot', 'Isaac Asimov');
     const once = oturumSayisi();
     for (const url of ['/', '/books', '/olmayan-sayfa']) {
         await ziyaretci()(url);
@@ -73,8 +83,9 @@ test('formsuz sayfaları gezen misafir için oturum satırı açılmaz', async (
 });
 
 test('arama I, ı, İ ve i harflerini ayırmaz', async () => {
-    kitapEkle('İnce Memed', 'Yaşar Kemal');
-    const istek = ziyaretci();
+    const { istek, id } = await uye('okur');
+    kitapEkle(id, 'I, Robot', 'Isaac Asimov');
+    kitapEkle(id, 'İnce Memed', 'Yaşar Kemal');
     for (const terim of ['isaac', 'ISAAC', 'ısaac']) {
         const sonuc = await istek('/books?search=' + encodeURIComponent(terim));
         assert.match(sonuc.body, /Isaac Asimov/, terim);

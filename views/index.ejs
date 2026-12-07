@@ -17,13 +17,13 @@ function sayfaLink(p) {
 <div class="wrap">
     <header class="page-head">
         <div>
-            <p class="eyebrow">Katalog</p>
-            <h1 class="page-title">Kitaplık</h1>
+            <p class="eyebrow">Kişisel katalog</p>
+            <h1 class="page-title">Kitaplığım</h1>
             <p class="page-sub">
                 <% if (searchQuery) { %>
                     “<%= searchQuery %>” için <%= totalBooks %> sonuç
                 <% } else { %>
-                    Rafta <%= totalBooks %> kayıt var.
+                    Rafınızda <%= totalBooks %> kitap var.
                 <% } %>
             </p>
         </div>
@@ -32,7 +32,7 @@ function sayfaLink(p) {
 
     <form class="search" action="/books" method="GET" role="search">
         <%- include('partials/icon', { name: 'search', size: 22 }) %>
-        <label class="sr-only" for="ara">Kitaplıkta ara</label>
+        <label class="sr-only" for="ara">Kitaplığınızda ara</label>
         <input id="ara" type="search" name="search" placeholder="Başlık, yazar ya da tür…" value="<%= searchQuery %>" autocomplete="off" maxlength="100">
         <% if (searchQuery) { %>
             <a class="search__clear" href="/books">Temizle</a>
@@ -42,9 +42,6 @@ function sayfaLink(p) {
 
     <% if (success && mesajlar[success]) { %>
         <%- include('partials/notice', { tone: 'ok', message: mesajlar[success] }) %>
-    <% } %>
-    <% if (!user) { %>
-        <%- include('partials/notice', { tone: 'info', message: 'Listeyi herkes görebilir. Kitap eklemek, düzenlemek ve silmek için <a href="/login">giriş yapın</a>.' }) %>
     <% } %>
 
     <% if (books.length > 0) { %>
@@ -93,8 +90,8 @@ function sayfaLink(p) {
         </div>
     <% } else { %>
         <div class="empty">
-            <p class="empty__title">Henüz kitap eklenmemiş.</p>
-            <p>Kitaplığınızı ilk kitapla kurmaya başlayın.</p>
+            <p class="empty__title">Rafınız henüz boş.</p>
+            <p>Okuduğunuz ilk kitabı ekleyerek kitaplığınızı kurmaya başlayın.</p>
             <a class="btn btn--primary" href="/add-book"><%- include('partials/icon', { name: 'plus' }) %> İlk kitabı ekle</a>
         </div>
     <% } %>

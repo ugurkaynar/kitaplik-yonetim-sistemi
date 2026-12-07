@@ -68,7 +68,11 @@ test('kitaplık akışı', { timeout: 30000 }, async () => {
     try {
         const anaSayfa = await istek(base, 'GET', '/');
         assert.equal(anaSayfa.status, 200);
-        assert.match(anaSayfa.body, />0<\/strong> kitap/);
+        assert.match(anaSayfa.body, /Kendi rafınızı kurun/);
+
+        const misafirListe = await istek(base, 'GET', '/books');
+        assert.equal(misafirListe.status, 302);
+        assert.match(misafirListe.headers.location, /error=auth/);
 
         const giris = await istek(base, 'GET', '/login');
         assert.equal(giris.status, 200);
@@ -151,19 +155,19 @@ test('kitaplık akışı', { timeout: 30000 }, async () => {
             assert.match(sonuc.headers.location, /success=added/);
         }
 
-        const aramaSuc = await istek(base, 'GET', '/books?search=' + encodeURIComponent('SUÇ'));
+        const aramaSuc = await istek(base, 'GET', '/books?search=' + encodeURIComponent('SUÇ'), { cookie });
         assert.equal(aramaSuc.status, 200);
         assert.match(aramaSuc.body, /Suç ve Ceza/);
         assert.doesNotMatch(aramaSuc.body, /Nutuk/);
 
-        const aramaTur = await istek(base, 'GET', '/books?search=' + encodeURIComponent('çocuk'));
+        const aramaTur = await istek(base, 'GET', '/books?search=' + encodeURIComponent('çocuk'), { cookie });
         assert.match(aramaTur.body, /Küçük Prens/);
         assert.doesNotMatch(aramaTur.body, /Nutuk/);
 
-        const joker = await istek(base, 'GET', '/books?search=' + encodeURIComponent('_'));
+        const joker = await istek(base, 'GET', '/books?search=' + encodeURIComponent('_'), { cookie });
         assert.match(joker.body, /uygun kitap bulunamadı/);
 
-        const sayfa2 = await istek(base, 'GET', '/books?page=2');
+        const sayfa2 = await istek(base, 'GET', '/books?page=2', { cookie });
         assert.equal(sayfa2.status, 200);
         assert.match(sayfa2.body, /Sayfa 2 \/ 2/);
         assert.match(sayfa2.body, /Nutuk/);
