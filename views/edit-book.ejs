@@ -1,135 +1,19 @@
 <%- include('partials/header') %>
 
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-warning text-dark">
-                <h2 class="card-title mb-0">
-                    <i class="bi bi-pencil-square"></i> Kitap Düzenle
-                </h2>
-            </div>
-            <div class="card-body">
-                <% if (typeof error !== 'undefined' && error === 'invalid') { %>
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        <strong>Hata!</strong> Lütfen tüm alanları geçerli bilgilerle doldurunuz.
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                <% } %>
+<div class="wrap form-page">
+    <header class="form-page__intro">
+        <p class="eyebrow">Kayıt № <%= String(book.id).padStart(3, '0') %></p>
+        <h1 class="page-title">Kitabı <em>düzenleyin.</em></h1>
+        <p class="page-sub">Değişiklikler kaydettiğiniz anda katalogda görünür.</p>
+        <p class="form-page__note"><a class="link-arrow" href="/books"><%- include('partials/icon', { name: 'arrowLeft', size: 16 }) %> Kataloğa dön</a></p>
+    </header>
 
-                <form action="/edit/<%= book.id %>" method="POST" novalidate>
-                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
-                    <div class="mb-3">
-                        <label for="ad" class="form-label">
-                            <i class="bi bi-book"></i> Kitap Adı <span class="text-danger">*</span>
-                        </label>
-                        <input 
-                            type="text" 
-                            class="form-control" 
-                            id="ad" 
-                            name="ad" 
-                            placeholder="Kitap Adını giriniz..."
-                            value="<%= book.ad %>"
-                            required
-                            minlength="2"
-                            maxlength="200"
-                        >
-                        <div class="invalid-feedback">
-                            Lütfen geçerli bir kitap adı giriniz (en az 2 karakter).
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="yazar" class="form-label">
-                            <i class="bi bi-person"></i> Yazar <span class="text-danger">*</span>
-                        </label>
-                        <input 
-                            type="text" 
-                            class="form-control" 
-                            id="yazar" 
-                            name="yazar" 
-                            placeholder="Yazar Adını giriniz..."
-                            value="<%= book.yazar %>"
-                            required
-                            minlength="2"
-                            maxlength="100"
-                        >
-                        <div class="invalid-feedback">
-                            Lütfen geçerli bir yazar adı giriniz (en az 2 karakter).
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="tur" class="form-label">
-                            <i class="bi bi-tag"></i> Tür <span class="text-danger">*</span>
-                        </label>
-                        <select 
-                            class="form-select" 
-                            id="tur" 
-                            name="tur" 
-                            required
-                        >
-                            <option value="">Tür seçiniz...</option>
-                            <% turler.forEach(function (secenek) { %>
-                                <option value="<%= secenek %>" <%= book.tur === secenek ? 'selected' : '' %>><%= secenek %></option>
-                            <% }); %>
-                        </select>
-                        <div class="invalid-feedback">
-                            Lütfen bir tür seçiniz.
-                        </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="yayinYili" class="form-label">
-                            <i class="bi bi-calendar"></i> Yayın Yılı <span class="text-danger">*</span>
-                        </label>
-                        <input 
-                            type="number" 
-                            class="form-control" 
-                            id="yayinYili" 
-                            name="yayinYili" 
-                            placeholder="Yayın Yılını giriniz (örn: 2023)..."
-                            value="<%= book.yayinYili %>"
-                            required
-                            min="1000"
-                            max="<%= new Date().getFullYear() + 1 %>"
-                            step="1"
-                        >
-                        <div class="invalid-feedback">
-                            Lütfen geçerli bir yayın yılı giriniz (1000 - <%= new Date().getFullYear() + 1 %>).
-                        </div>
-                    </div>
-
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a href="/books" class="btn btn-secondary btn-lg">
-                            <i class="bi bi-arrow-left-circle"></i> Vazgeç
-                        </a>
-                        <button type="submit" class="btn btn-warning btn-lg">
-                            <i class="bi bi-check-circle"></i> Kaydet
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+    <div class="panel">
+        <% if (error === 'invalid') { %>
+            <%- include('partials/notice', { tone: 'error', message: '<strong>Kaydedilemedi.</strong> Lütfen tüm alanları geçerli bilgilerle doldurunuz.' }) %>
+        <% } %>
+        <%- include('partials/book-form', { action: '/edit/' + book.id, values: book, submitLabel: 'Değişiklikleri kaydet' }) %>
     </div>
 </div>
-
-<script>
-    (function() {
-        'use strict';
-        const forms = document.querySelectorAll('form[novalidate]');
-        
-        Array.from(forms).forEach(function(form) {
-            form.addEventListener('submit', function(event) {
-                if (!form.checkValidity()) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-                
-                form.classList.add('was-validated');
-            }, false);
-        });
-    })();
-</script>
 
 <%- include('partials/footer') %>

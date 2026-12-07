@@ -13,7 +13,7 @@ A full-stack web application for managing a personal book library. Users can reg
 - ✅ **Server-side validation** — all form data validated on both client and server
 - ✉️ **Contact form** — messages are stored in SQLite
 - 💾 **Persistent storage** — SQLite database (WAL mode) for books, users, messages, and sessions
-- 🎨 **Responsive UI** — Bootstrap 5 with custom styling, 403 / 404 / 500 pages
+- 🎨 **Custom design** — hand-written CSS (no framework): paper & ink palette, Fraunces + Instrument Sans, automatic dark mode, a book-spine shelf on the home page, responsive down to 375px
 
 ## 🛠️ Tech Stack
 
@@ -24,7 +24,7 @@ A full-stack web application for managing a personal book library. Users can reg
 | Database | SQLite (better-sqlite3, WAL mode) |
 | Auth | express-session + bcryptjs |
 | Template engine | EJS (with partials) |
-| Frontend | Bootstrap 5, Bootstrap Icons |
+| Frontend | Hand-written CSS, inline SVG icons, ~50 lines of vanilla JS |
 
 ## 🚀 Getting Started
 
@@ -85,7 +85,7 @@ Password: demo1234
 │   ├── contact.ejs      # Contact form
 │   └── 404.ejs          # 403 / 404 / 500 page
 ├── tests/               # HTTP flow & regression tests
-└── public/              # Static assets
+└── public/              # CSS, JS, favicon
 ```
 
 ## 🔒 Security Notes

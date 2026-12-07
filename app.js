@@ -308,6 +308,8 @@ app.use((req, res, next) => {
     res.locals.csrfToken = () => (req.session.csrfToken ??= yeniToken());
     res.locals.user = req.session.user || null;
     res.locals.turler = TURLER;
+    // Tür → renk sırası (kitap sırtları ve etiket noktaları için)
+    res.locals.turNo = (tur) => Math.max(0, TURLER.indexOf(tur));
     next();
 });
 
@@ -338,13 +340,17 @@ app.get('/', (req, res) => {
     const ozet = db.prepare(`
         SELECT
             (SELECT COUNT(*) FROM books) AS kitapSayisi,
-            (SELECT COUNT(DISTINCT yazar) FROM books) AS yazarSayisi
+            (SELECT COUNT(DISTINCT yazar) FROM books) AS yazarSayisi,
+            (SELECT COUNT(DISTINCT tur) FROM books) AS turSayisi
     `).get();
+    // Rafta en yeni kitap en sağda, kitap desteğinin yanında dursun
+    const raf = db.prepare('SELECT * FROM books ORDER BY id DESC LIMIT 16').all().reverse();
 
     res.render('home', {
         currentPage: 'home',
         title: 'Ana Sayfa',
-        ozet
+        ozet,
+        raf: raf.map(satirdanKitap)
     });
 });
 
@@ -553,6 +559,7 @@ app.get('/login', (req, res) => {
         title: 'Giriş Yap / Kayıt Ol',
         error: girisHatasi(req.query.error) || null,
         success: req.query.success === 'registered' ? 'registered' : null,
+        kayitFormu: req.query.form === 'register' || ['exists', 'format'].includes(req.query.error),
         nextPath: guvenliYol(typeof req.query.next === 'string' ? req.query.next : '')
     });
 });

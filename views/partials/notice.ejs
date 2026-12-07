@@ -1,0 +1,4 @@
+<div class="notice notice--<%= tone %>" role="<%= tone === 'error' ? 'alert' : 'status' %>">
+    <span><%- message %></span>
+    <button type="button" class="icon-btn" data-dismiss aria-label="Bildirimi kapat"><%- include('icon', { name: 'x', size: 16 }) %></button>
+</div>

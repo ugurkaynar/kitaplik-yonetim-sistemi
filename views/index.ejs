@@ -1,9 +1,9 @@
 <%- include('partials/header') %>
 <%
 const mesajlar = {
-    added: 'Kitap başarıyla eklendi.',
-    updated: 'Kitap başarıyla güncellendi.',
-    deleted: 'Kitap silindi.'
+    added: '<strong>Kitap eklendi.</strong> Kataloğa kaydedildi.',
+    updated: '<strong>Değişiklikler kaydedildi.</strong>',
+    deleted: '<strong>Kitap silindi.</strong>'
 };
 function sayfaLink(p) {
     const params = new URLSearchParams();
@@ -14,153 +14,111 @@ function sayfaLink(p) {
 }
 %>
 
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-white border-bottom-0 pt-4 pb-0">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h2 class="card-title text-primary fw-bold mb-0">
-                        <i class="bi bi-journal-bookmark-fill me-2"></i>Kayıtlı Kitap Arşivi
-                    </h2>
-                    <a href="/add-book" class="btn btn-success rounded-pill px-4">
-                        <i class="bi bi-plus-lg me-1"></i> Yeni Kitap Ekle
-                    </a>
-                </div>
-                
-                <form action="/books" method="GET" class="mb-4">
-                    <div class="input-group input-group-lg shadow-sm">
-                        <span class="input-group-text bg-white text-muted border-end-0 ps-4">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input 
-                            type="text" 
-                            name="search" 
-                            class="form-control border-start-0 ps-2" 
-                            placeholder="Kitap adı, yazar veya tür ara..." 
-                            value="<%= typeof searchQuery !== 'undefined' ? searchQuery : '' %>"
-                            style="border-left: none;"
-                        >
-                        <button class="btn btn-primary px-4" type="submit">Ara</button>
-                        <% if (typeof searchQuery !== 'undefined' && searchQuery) { %>
-                            <a href="/books" class="btn btn-outline-secondary px-4">Temizle</a>
-                        <% } %>
-                    </div>
-                </form>
-            </div>
-            
-            <div class="card-body px-4">
-                <% if (success && mesajlar[success]) { %>
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <i class="bi bi-check-circle-fill me-2"></i><%= mesajlar[success] %>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
-                    </div>
-                <% } %>
-                <% if (!user) { %>
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle me-2"></i>
-                        Kitap eklemek, düzenlemek ve silmek için <a href="/login" class="alert-link">giriş yapın</a>. Listeyi herkes görüntüleyebilir.
-                    </div>
-                <% } %>
-                <% if (books && books.length > 0) { %>
-                    <div class="mb-3 d-flex justify-content-between align-items-center">
-                        <span class="badge bg-light text-dark border rounded-pill fs-6 px-3 py-2">
-                            <i class="bi bi-collection me-1"></i>
-                            <%= searchQuery ? 'Sonuç' : 'Toplam Kitap' %>: <strong><%= totalBooks %></strong>
-                        </span>
-                    </div>
-                    <div class="table-responsive rounded-3 shadow-sm">
-                        <table class="table table-hover table-borderless align-middle mb-0 bg-white">
-                            <thead class="bg-light text-secondary">
-                                <tr>
-                                    <th scope="col" class="py-3 ps-4">ID</th>
-                                    <th scope="col" class="py-3">Ad</th>
-                                    <th scope="col" class="py-3">Yazar</th>
-                                    <th scope="col" class="py-3">Tür</th>
-                                    <th scope="col" class="py-3">Yayın Yılı</th>
-                                    <th scope="col" class="py-3 text-center pe-4">İşlemler</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% books.forEach(book => { %>
-                                    <tr class="border-bottom">
-                                        <td class="ps-4 text-muted">#<%= book.id %></td>
-                                        <td><strong class="text-dark"><%= book.ad %></strong></td>
-                                        <td class="text-secondary"><%= book.yazar %></td>
-                                        <td>
-                                            <span class="badge bg-info bg-opacity-10 text-info border border-info rounded-pill px-3"><%= book.tur %></span>
-                                        </td>
-                                        <td class="text-secondary"><%= book.yayinYili %></td>
-                                        <td class="text-center pe-4">
-                                            <div class="d-inline-flex gap-1" role="group" aria-label="Kitap işlemleri">
-                                                <a href="/edit/<%= book.id %>" class="btn btn-outline-primary btn-sm" title="Düzenle">
-                                                    <i class="bi bi-pencil"></i>
-                                                </a>
-                                                <form action="/delete/<%= book.id %>" method="POST" class="d-inline"
-                                                      onsubmit="return confirm('Bu kitabı silmek istediğinizden emin misiniz?');">
-                                                    <% if (user) { %><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><% } %>
-                                                    <input type="hidden" name="search" value="<%= searchQuery %>">
-                                                    <input type="hidden" name="page" value="<%= page %>">
-                                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Sil">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <% }); %>
-                            </tbody>
-                        </table>
-                    </div>
-                <% } else if (typeof searchQuery !== 'undefined' && searchQuery) { %>
-                    <div class="text-center py-5">
-                        <div class="mb-3 text-warning">
-                            <i class="bi bi-search" style="font-size: 4rem;"></i>
-                        </div>
-                        <h4 class="text-muted fw-normal">Aradığınız kriterlere uygun kitap bulunamadı.</h4>
-                        <p class="text-muted mb-4">Lütfen farklı bir arama terimi deneyin.</p>
-                        <a href="/books" class="btn btn-warning rounded-pill px-4 shadow-sm">
-                            <i class="bi bi-arrow-counterclockwise me-2"></i> Aramayı Temizle
-                        </a>
-                    </div>
+<div class="wrap">
+    <header class="page-head">
+        <div>
+            <p class="eyebrow">Katalog</p>
+            <h1 class="page-title">Kitaplık</h1>
+            <p class="page-sub">
+                <% if (searchQuery) { %>
+                    “<%= searchQuery %>” için <%= totalBooks %> sonuç
                 <% } else { %>
-                    <div class="text-center py-5 bg-light rounded-3 border border-dashed">
-                        <div class="mb-3 text-primary opacity-50">
-                            <i class="bi bi-journal-plus" style="font-size: 4rem;"></i>
-                        </div>
-                        <h3 class="text-dark fw-bold">Henüz kitap eklenmemiş</h3>
-                        <p class="text-muted mb-4 fs-5">Kütüphanenizi oluşturmaya hemen başlayın!</p>
-                        <a href="/add-book" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm hover-scale">
-                            <i class="bi bi-plus-lg me-2"></i> İlk Kitabınızı Ekleyin
-                        </a>
-                    </div>
+                    Rafta <%= totalBooks %> kayıt var.
                 <% } %>
-                <% if (totalPages > 1) { %>
-                    <nav class="mt-4" aria-label="Sayfalama">
-                        <ul class="pagination justify-content-center mb-2">
-                            <% if (page > 1) { %>
-                                <li class="page-item">
-                                    <a class="page-link" href="<%= sayfaLink(page - 1) %>">Önceki</a>
-                                </li>
-                            <% } %>
-                            <% const pencereBas = Math.max(1, page - 2); %>
-                            <% const pencereBit = Math.min(totalPages, page + 2); %>
-                            <% for (let p = pencereBas; p <= pencereBit; p++) { %>
-                                <li class="page-item <%= p === page ? 'active' : '' %>">
-                                    <a class="page-link" href="<%= sayfaLink(p) %>" <%= p === page ? 'aria-current="page"' : '' %>><%= p %></a>
-                                </li>
-                            <% } %>
-                            <% if (page < totalPages) { %>
-                                <li class="page-item">
-                                    <a class="page-link" href="<%= sayfaLink(page + 1) %>">Sonraki</a>
-                                </li>
-                            <% } %>
-                        </ul>
-                        <p class="text-center text-muted mb-0">Sayfa <%= page %> / <%= totalPages %></p>
-                    </nav>
-                <% } %>
-            </div>
+            </p>
         </div>
-    </div>
+        <a class="btn btn--primary" href="/add-book"><%- include('partials/icon', { name: 'plus' }) %> Yeni kitap</a>
+    </header>
+
+    <form class="search" action="/books" method="GET" role="search">
+        <%- include('partials/icon', { name: 'search', size: 22 }) %>
+        <label class="sr-only" for="ara">Kitaplıkta ara</label>
+        <input id="ara" type="search" name="search" placeholder="Başlık, yazar ya da tür…" value="<%= searchQuery %>" autocomplete="off" maxlength="100">
+        <% if (searchQuery) { %>
+            <a class="search__clear" href="/books">Temizle</a>
+        <% } %>
+        <button class="btn btn--primary btn--sm" type="submit">Ara</button>
+    </form>
+
+    <% if (success && mesajlar[success]) { %>
+        <%- include('partials/notice', { tone: 'ok', message: mesajlar[success] }) %>
+    <% } %>
+    <% if (!user) { %>
+        <%- include('partials/notice', { tone: 'info', message: 'Listeyi herkes görebilir. Kitap eklemek, düzenlemek ve silmek için <a href="/login">giriş yapın</a>.' }) %>
+    <% } %>
+
+    <% if (books.length > 0) { %>
+        <div class="catalog<%= user ? '' : ' catalog--readonly' %>">
+            <div class="catalog__head" aria-hidden="true">
+                <span>№</span>
+                <span>Başlık</span>
+                <span>Yazar</span>
+                <span>Tür</span>
+                <span>Yıl</span>
+                <% if (user) { %><span></span><% } %>
+            </div>
+            <ul class="catalog__list">
+                <% books.forEach((book, i) => { %>
+                    <li class="entry" style="--i: <%= i %>">
+                        <span class="entry__no"><%= String(book.id).padStart(3, '0') %></span>
+                        <span class="entry__title"><%= book.ad %></span>
+                        <span class="entry__author"><%= book.yazar %></span>
+                        <span class="entry__meta">
+                            <span class="genre" style="--gc: var(--g<%= turNo(book.tur) %>)"><%= book.tur %></span>
+                            <span class="entry__year"><%= book.yayinYili %></span>
+                        </span>
+                        <% if (user) { %>
+                            <span class="entry__actions">
+                                <a class="icon-btn" href="/edit/<%= book.id %>" title="Düzenle" aria-label="<%= book.ad %> kitabını düzenle">
+                                    <%- include('partials/icon', { name: 'pencil' }) %>
+                                </a>
+                                <form action="/delete/<%= book.id %>" method="POST" data-confirm="“<%= book.ad %>” silinsin mi? Bu işlem geri alınamaz.">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+                                    <input type="hidden" name="search" value="<%= searchQuery %>">
+                                    <input type="hidden" name="page" value="<%= page %>">
+                                    <button type="submit" class="icon-btn icon-btn--danger" title="Sil" aria-label="<%= book.ad %> kitabını sil">
+                                        <%- include('partials/icon', { name: 'trash' }) %>
+                                    </button>
+                                </form>
+                            </span>
+                        <% } %>
+                    </li>
+                <% }); %>
+            </ul>
+        </div>
+    <% } else if (searchQuery) { %>
+        <div class="empty">
+            <p class="empty__title">Aradığınız kriterlere uygun kitap bulunamadı.</p>
+            <p>Farklı bir kelime deneyin ya da <a href="/books">aramayı temizleyin</a>.</p>
+        </div>
+    <% } else { %>
+        <div class="empty">
+            <p class="empty__title">Henüz kitap eklenmemiş.</p>
+            <p>Kitaplığınızı ilk kitapla kurmaya başlayın.</p>
+            <a class="btn btn--primary" href="/add-book"><%- include('partials/icon', { name: 'plus' }) %> İlk kitabı ekle</a>
+        </div>
+    <% } %>
+
+    <% if (totalPages > 1) { %>
+        <nav class="pager" aria-label="Sayfalama">
+            <% if (page > 1) { %>
+                <a class="pager__step" href="<%= sayfaLink(page - 1) %>"><%- include('partials/icon', { name: 'arrowLeft', size: 16 }) %> Önceki</a>
+            <% } else { %>
+                <span></span>
+            <% } %>
+            <ul class="pager__pages">
+                <% for (let p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) { %>
+                    <li><a href="<%= sayfaLink(p) %>"<%- p === page ? ' aria-current="page"' : '' %>><%= p %></a></li>
+                <% } %>
+            </ul>
+            <% if (page < totalPages) { %>
+                <a class="pager__step pager__step--next" href="<%= sayfaLink(page + 1) %>">Sonraki <%- include('partials/icon', { name: 'arrow', size: 16 }) %></a>
+            <% } else { %>
+                <span></span>
+            <% } %>
+            <p class="pager__status">Sayfa <%= page %> / <%= totalPages %></p>
+        </nav>
+    <% } %>
 </div>
 
 <%- include('partials/footer') %>

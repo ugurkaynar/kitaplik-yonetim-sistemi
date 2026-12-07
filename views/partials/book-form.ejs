@@ -1,0 +1,45 @@
+<% const ustYil = new Date().getFullYear() + 1; %>
+<form action="<%= action %>" method="POST" novalidate data-validate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+
+    <div class="field">
+        <label class="field__label" for="ad">Kitap adı</label>
+        <input class="input input--title" id="ad" name="ad" type="text" value="<%= values.ad %>"
+               placeholder="Örn. Tutunamayanlar" required minlength="2" maxlength="200" autocomplete="off">
+        <p class="field__error">En az 2 karakterlik bir ad girin.</p>
+    </div>
+
+    <div class="field-row">
+        <div class="field">
+            <label class="field__label" for="yazar">Yazar</label>
+            <input class="input" id="yazar" name="yazar" type="text" value="<%= values.yazar %>"
+                   placeholder="Örn. Oğuz Atay" required minlength="2" maxlength="100" autocomplete="off">
+            <p class="field__error">En az 2 karakterlik bir yazar adı girin.</p>
+        </div>
+
+        <div class="field">
+            <label class="field__label" for="yayinYili">Yayın yılı</label>
+            <input class="input" id="yayinYili" name="yayinYili" type="number" inputmode="numeric"
+                   value="<%= values.yayinYili %>" placeholder="<%= ustYil - 1 %>" required min="1000" max="<%= ustYil %>" step="1">
+            <p class="field__error">1000 ile <%= ustYil %> arasında bir yıl girin.</p>
+        </div>
+    </div>
+
+    <fieldset class="field">
+        <legend class="field__label">Tür</legend>
+        <div class="chips" style="margin-top: .5rem">
+            <% turler.forEach((secenek, i) => { %>
+                <label class="chip" style="--gc: var(--g<%= i %>)">
+                    <input type="radio" name="tur" value="<%= secenek %>"<%= values.tur === secenek ? ' checked' : '' %> required>
+                    <span><%= secenek %></span>
+                </label>
+            <% }); %>
+        </div>
+        <p class="field__error">Bir tür seçin.</p>
+    </fieldset>
+
+    <div class="form-actions">
+        <a class="btn btn--ghost" href="/books">Vazgeç</a>
+        <button class="btn btn--primary" type="submit"><%= submitLabel %></button>
+    </div>
+</form>
