@@ -23,13 +23,17 @@ const DIZIN = KITAPLAR.map(([ad, yazar, tur, yil]) => ({
 }));
 
 // Yazılan her kelime, ad ya da yazardaki bir kelimenin başıyla eşleşmeli
+function eslesir(kelimeler, kitapKelimeleri) {
+    return kelimeler.every((kelime) => kitapKelimeleri.some((h) => h.startsWith(kelime)));
+}
+
 function katalogdaAra(sorgu) {
     const aranan = sadelestir(sorgu);
     if (aranan.length < 2) return [];
     const kelimeler = aranan.split(' ');
 
     return DIZIN
-        .filter((k) => kelimeler.every((kelime) => k.hepsi.some((h) => h.startsWith(kelime))))
+        .filter((k) => eslesir(kelimeler, k.hepsi))
         .map((k) => ({ k, puan: k.ad.startsWith(aranan) ? 0 : ` ${k.ad}`.includes(` ${aranan}`) ? 1 : 2 }))
         .sort((a, b) => a.puan - b.puan || a.k.ad.localeCompare(b.k.ad, 'tr'))
         .slice(0, SONUC_SINIRI)
@@ -54,7 +58,10 @@ function turTahmini(konular) {
     return eslesen ? eslesen[1] : '';
 }
 
-function acikKutuphaneSonuclari(veri) {
+// Open Library eş anlamlı ve kök eşleşmeleriyle alakasız kitaplar da döndürebilir;
+// yalnızca yazılan kelimelerle gerçekten başlayan ad ya da yazarlar alınır
+function acikKutuphaneSonuclari(veri, aranan) {
+    const kelimeler = sadelestir(aranan).split(' ');
     const ustYil = new Date().getFullYear() + 1;
     const gorulen = new Set();
     const sonuc = [];
@@ -63,6 +70,7 @@ function acikKutuphaneSonuclari(veri) {
         const ad = String(belge.title ?? '').trim().slice(0, 200);
         const yazar = String(belge.author_name?.[0] ?? '').trim().slice(0, 100);
         if (ad.length < 2 || yazar.length < 2) continue;
+        if (!eslesir(kelimeler, sadelestir(`${ad} ${yazar}`).split(' '))) continue;
 
         // Aynı eserin farklı baskıları tek satır olsun
         const anahtar = sadelestir(ad);
@@ -85,7 +93,7 @@ function acikKutuphaneSonuclari(veri) {
 const onbellek = new Map();
 
 // Hatalı yanıtta null döner (önbelleğe alınmaz)
-async function openLibraryIstegi(q, getir) {
+async function openLibraryIstegi(q, aranan, getir) {
     const adres = new URL('https://openlibrary.org/search.json');
     adres.searchParams.set('q', q);
     adres.searchParams.set('limit', '20');
@@ -95,7 +103,7 @@ async function openLibraryIstegi(q, getir) {
         headers: { 'User-Agent': 'Kitaplik/1.0' },
         signal: AbortSignal.timeout(ZAMAN_ASIMI_MS)
     });
-    return yanit.ok ? acikKutuphaneSonuclari(await yanit.json()) : null;
+    return yanit.ok ? acikKutuphaneSonuclari(await yanit.json(), aranan) : null;
 }
 
 // Hata ya da zaman aşımında boş liste döner: öneri gelmemesi formu engellememeli
@@ -107,8 +115,8 @@ async function acikKutuphanedeAra(sorgu, getir = fetch) {
 
     try {
         // Yarım kelime için önek araması; tam yazılmış kelimede önek boş dönebildiği için ikinci deneme
-        let sonuc = await openLibraryIstegi(`title:(${aranan}*)`, getir);
-        if (sonuc && sonuc.length === 0) sonuc = await openLibraryIstegi(`title:(${aranan})`, getir);
+        let sonuc = await openLibraryIstegi(`title:(${aranan}*)`, aranan, getir);
+        if (sonuc && sonuc.length === 0) sonuc = await openLibraryIstegi(`title:(${aranan})`, aranan, getir);
         if (!sonuc) return [];
 
         if (onbellek.size >= ONBELLEK_SINIRI) onbellek.delete(onbellek.keys().next().value);

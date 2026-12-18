@@ -44,9 +44,9 @@ test('adın bir kısmı, Türkçe karakter olmadan da kitabı bulur', () => {
 });
 
 test('Open Library yanıtı forma uygun hale getirilir, hata boş liste olur', async () => {
-    let adres;
+    const istenenler = [];
     const sahte = async (url) => {
-        adres = url;
+        istenenler.push(url.searchParams.get('q'));
         return {
             ok: true,
             json: async () => ({
@@ -54,18 +54,26 @@ test('Open Library yanıtı forma uygun hale getirilir, hata boş liste olur', a
                     { title: 'Deneme Kitabı', author_name: ['Bir Yazar'], first_publish_year: 1990, subject: ['Science fiction'] },
                     { title: 'DENEME KİTABI', author_name: ['Bir Yazar'] },
                     { title: 'Yazarsız' },
-                    { title: 'Belirsiz', author_name: ['Başka Yazar'], first_publish_year: 12 }
+                    { title: 'Belirsiz', author_name: ['Başka Yazar'], first_publish_year: 12 },
+                    { title: 'Alakasız Sonuç', author_name: ['Bir Yazar'], first_publish_year: 2001 }
                 ]
             })
         };
     };
 
-    assert.deepEqual(await acikKutuphanedeAra('deneme) OR *', sahte), [
-        { ad: 'Deneme Kitabı', yazar: 'Bir Yazar', tur: 'Bilim Kurgu', yil: 1990, kaynak: 'acik' },
+    // Yazılan kelimelerle başlamayan sonuçlar elenir, aynı eserin baskıları birleşir
+    assert.deepEqual(await acikKutuphanedeAra('deneme kit', sahte), [
+        { ad: 'Deneme Kitabı', yazar: 'Bir Yazar', tur: 'Bilim Kurgu', yil: 1990, kaynak: 'acik' }
+    ]);
+    assert.equal(istenenler.at(-1), 'title:(deneme kit*)');
+    // Belirsiz yıl boş bırakılır
+    assert.deepEqual(await acikKutuphanedeAra('belirsiz', sahte), [
         { ad: 'Belirsiz', yazar: 'Başka Yazar', tur: '', yil: null, kaynak: 'acik' }
     ]);
     // Kullanıcının yazdığı işaretler sorgu sözdizimine karışmaz
-    assert.equal(adres.searchParams.get('q'), 'title:(deneme or*)');
+    istenenler.length = 0;
+    await acikKutuphanedeAra('deneme) OR *', sahte);
+    assert.equal(istenenler[0], 'title:(deneme or*)');
 
     // Önek araması boş dönerse tam kelimeyle bir kez daha denenir
     const sorgular = [];

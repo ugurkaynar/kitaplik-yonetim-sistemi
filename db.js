@@ -22,11 +22,13 @@ db.pragma('foreign_keys = ON');
 db.pragma('busy_timeout = 5000');
 
 // Eski şemada kitaplar kimseye bağlı değildi. Sahipsiz kitapları bir kullanıcıya
-// atamanın doğru yolu olmadığından eski tablo silinip yeniden kurulur
-// (demo verisi açılışta yeniden yüklenir).
+// atamanın doğru yolu olmadığından eski tablo silinmez, yedek olarak adı değiştirilir
+// ve yeni tablo kurulur (demo verisi açılışta yeniden yüklenir).
 const kitapSutunlari = db.prepare("SELECT name FROM pragma_table_info('books')").all().map((s) => s.name);
 if (kitapSutunlari.length > 0 && !kitapSutunlari.includes('user_id')) {
-    db.exec('DROP TABLE books');
+    // Dizinler tabloyla birlikte taşınır; yeni tabloda aynı adlarla kurulabilsin diye kaldırılır
+    db.exec('DROP INDEX IF EXISTS idx_books_ad; DROP INDEX IF EXISTS idx_books_yazar;');
+    db.exec(`ALTER TABLE books RENAME TO books_eski_${Date.now()}`);
 }
 
 db.exec(`

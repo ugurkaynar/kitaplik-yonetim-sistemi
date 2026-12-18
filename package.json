@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js",
-    "test": "node --test --test-concurrency=1 tests/app.test.js tests/duzeltmeler.test.js tests/kullanici-kitapligi.test.js tests/kitap-onerisi.test.js",
+    "test": "node --test --test-concurrency=1 tests/app.test.js tests/duzeltmeler.test.js tests/kullanici-kitapligi.test.js tests/kitap-onerisi.test.js tests/gecis.test.js",
     "seed": "node seed.js"
   },
   "keywords": [],
@@ -23,5 +23,8 @@
     "ejs": "^3.1.10",
     "express": "^5.2.1",
     "express-session": "^1.18.2"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }
